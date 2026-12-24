@@ -1,0 +1,28 @@
+# Native build outputs and IDE state
+/build/
+/out/
+/.vs/
+/.vscode/
+*.obj
+*.exe
+*.lib
+*.dll
+*.pdb
+*.ilk
+*.res
+*.user
+*.suo
+*.log
+*.zip
+
+# Local runtime state
+*.pref
+*.sqlite*
+*.db
+*.db-*
+*.jsonl
+*.env
+.env.*
+.codex/
+Thumbs.db
+Desktop.ini
