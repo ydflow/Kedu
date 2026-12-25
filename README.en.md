@@ -1,49 +1,89 @@
-# Kedu · 刻度
+<h1 align="center">
+  <img src="linux/kedu.svg" width="30" height="30" alt="">
+  Kedu · 刻度
+</h1>
 
-[简体中文](README.md) · [MIT](LICENSE)
+<p align="center">
+  <strong>A navigation overlay for Codex Desktop</strong><br>
+  Switch between running tasks, start a chat in the same project, and jump back to an earlier prompt.
+</p>
 
-A small overlay for Codex Desktop on Windows and Ubuntu X11. Switch between running conversations, open a fresh chat in the same project, and jump back to an earlier prompt without scrolling through the full transcript.
+<p align="center">
+  <a href="https://github.com/ydflow/Kedu/releases/latest/download/Kedu.exe"><strong>Download for Windows x64</strong></a>
+  · <a href="https://github.com/ydflow/Kedu/archive/refs/heads/main.zip"><strong>Get the source for Ubuntu X11</strong></a>
+  · <a href="README.md">简体中文</a>
+  · <a href="LICENSE">MIT</a>
+</p>
 
-**[Download Kedu.exe for Windows x64](https://github.com/ydflow/Kedu/releases/latest/download/Kedu.exe)** · [Release notes and checksums](https://github.com/ydflow/Kedu/releases/latest)
+![The chat list on the left shows projects and elapsed time. The prompt index on the right highlights the current reading position.](docs/overview.png)
 
-**[Ubuntu X11 source and instructions](linux/README.md)** · [Download the source](https://github.com/ydflow/Kedu/archive/refs/heads/main.zip)
+*Windows preview with sample chats. The interface is in Simplified Chinese.*
 
-![A running-session list with project shortcuts and a prompt index, shown with synthetic data](docs/overview.png)
+## Quick start
 
-## Getting started
+### Windows x64
 
-On Windows, run the portable executable. On Ubuntu 22.04 or newer with an Xorg session and Python 3.10+, run these commands from the source root.
+Download [Kedu.exe](https://github.com/ydflow/Kedu/releases/latest/download/Kedu.exe), run it, and switch back to Codex. The executable is portable and unsigned. Before updating, quit the previous version from the system tray.
+
+[Release notes and SHA-256 checksum](https://github.com/ydflow/Kedu/releases/latest) · [Windows guide in Chinese](docs/guide.zh-CN.md)
+
+### Ubuntu X11
+
+Kedu requires an X11 session and system Python 3.10 or newer. Run `echo "$XDG_SESSION_TYPE"` and check that it prints `x11`. Wayland sessions are currently unsupported.
+
+[Download the source](https://github.com/ydflow/Kedu/archive/refs/heads/main.zip), unzip it, and open a terminal in `Kedu-main` to install the dependencies.
 
 ```sh
-sudo apt install python3-gi python3-gi-cairo python3-dbus gir1.2-gtk-3.0 gir1.2-wnck-3.0 gir1.2-atspi-2.0 gir1.2-ayatanaappindicator3-0.1
-./linux/kedu
+sudo apt install python3-gi python3-gi-cairo python3-dbus gir1.2-gtk-3.0 \
+  gir1.2-wnck-3.0 gir1.2-atspi-2.0 gir1.2-ayatanaappindicator3-0.1
 ```
 
-To install for the current user and start Kedu when Codex opens, run `./linux/install.sh --with-codex`. The optional systemd path unit watches the default Codex profile socket. To disable this behavior, run `systemctl --user disable --now kedu.path`.
+- **Try it now.** Run `./linux/kedu` and switch back to Codex.
+- **Start Kedu with Codex.** Run `./linux/install.sh --with-codex` to install for the current user and enable automatic startup.
 
-Switch to Codex Desktop. A round button appears on the right. A three-button navigation bar appears when the conversation can scroll. The overlay hides when you switch apps. The interface is in Simplified Chinese.
+To disable automatic startup, run `systemctl --user disable --now kedu.path`. [Ubuntu guide in Chinese](linux/README.md)
+
+## Switch chats
+
+Hover over the round button on the right side of Codex to see chat titles, projects, and elapsed times. Click a title to open that chat, or click **＋** beside the project name underneath to start a new chat in that project.
 
 | Goal | Gesture |
 | --- | --- |
-| Find a running task | Hover over the round button. The number includes the current conversation. Click the number to jump directly when only one other task is running. |
-| Start another chat in a project | Middle-click the round button for the current project, or click **＋** next to a project name. The new composer opens without a prompt. |
-| Assign a project to an independent chat | Click **选择项目**. Right-click the assigned project to change it. This preference is local to Kedu. |
-| Jump to an earlier prompt | Hover over the three lines and choose a prompt. Drag the lines to scrub through the conversation. |
-| Go to the first or latest message | Click the up or down arrow. |
-| Go back | Right-click the round button for the previous conversation or the navigation bar for the previous reading position. |
+| Switch between two running tasks | **Click the number** when exactly one other task is running. If both tasks are still running, click again to switch back. |
+| Return to the previous chat | **Right-click the round button.** If no previous chat is available, the list opens. |
+| Start a chat in the same project | **Middle-click the round button** to open a blank chat. If the current chat has no project, choose one first. |
+| Assign a project to a standalone chat | Click **选择项目** (Choose project). Right-click the assigned project to change it or restore automatic matching. |
 
-When no task is running, the stacked squares still open recent conversations. Use the tray icon to pause or quit. The Windows executable is unsigned. Startup is opt-in on Ubuntu.
+The number counts all running chats, including the current chat if it is running. When the count drops to zero, click the stacked squares to see recent chats. A blue dot marks an unread result from a recently finished task.
 
-## Compatibility and privacy
+## Navigate a long conversation
 
-- Checked on Windows 11 x64 with Codex Desktop `26.1218.6710.0` and Ubuntu 22.04 x86_64 with GNOME X11 and client `26.1212.41233`. Wayland sessions are not supported.
-- Kedu uses Windows UI Automation or Linux AT-SPI for scroll positions and prompt excerpts. It reads the desktop client's local SQLite metadata in read-only mode. The application itself makes no network requests and requires no API key.
-- Only identifiable, local, top-level desktop conversations for the active account are listed. The prompt index depends on the content the client exposes. Task status can lag. Changes to the desktop client's UI, database schema or URL handling may affect compatibility.
-- Local project preferences are stored in `%LOCALAPPDATA%\Kedu\Projects` on Windows or `$XDG_DATA_HOME/kedu/projects` (default `~/.local/share/kedu/projects`) on Linux. The overlay does not edit Codex conversations or rearrange the native sidebar.
+To check your original instructions, **hover over the three lines** and select the prompt you wrote. **Right-click the reading bar** to return to where you were reading.
 
-## Build and test on Windows
+| Gesture | Result |
+| --- | --- |
+| Click the up or down arrow | Jump to the beginning or the latest message |
+| Scroll over the bar | Move to the previous or next prompt |
+| Drag the three lines up or down | Scrub through the conversation and release to stop |
 
-Install Visual Studio 2022 with Desktop development with C++ and the Windows SDK. From PowerShell at the repository root, run
+Kedu keeps keyboard focus in Codex and hides when you switch apps. The reading bar appears only when Kedu detects a scrollable conversation. Use the system tray to pause or quit.
+
+## Local data and compatibility
+
+- **Kedu makes no network requests and requires no API key.** It opens local Codex databases in read-only mode for chat and project metadata. It does not read login credentials, the clipboard, or transcript logs.
+- Only local, top-level desktop chats that Kedu can match to the current account appear in the list. Status updates can lag briefly.
+- When opening a new chat, Kedu passes only the project path. It never copies the conversation or sends a prompt. Manual project choices stay in Kedu and leave the Codex sidebar unchanged.
+- The prompt index uses Windows UI Automation or Linux AT-SPI to read prompt excerpts and scroll positions. Prompts that Codex has yet to load may be missing. Client updates can affect detection and navigation.
+
+<details>
+<summary>Tested environments, building from source, and reporting issues</summary>
+
+| Platform | Tested environment | Codex Desktop |
+| --- | --- | --- |
+| Windows | Windows 11 x64 | `26.1218.6710.0` |
+| Ubuntu | Ubuntu 22.04.5 x86_64 · GNOME X11 | `26.1212.41233` |
+
+On Windows, install Visual Studio 2022 with Desktop development with C++ and the Windows SDK. Open PowerShell at the repository root.
 
 ```powershell
 .\build.cmd
@@ -51,6 +91,17 @@ Install Visual Studio 2022 with Desktop development with C++ and the Windows SDK
 .\build\Kedu.exe
 ```
 
-The default tests use synthetic data. An optional integration suite runs against a local Electron fixture. Pass the path to a standalone Electron runtime to `tests\check.ps1`. Please remove personal information from issue reports, including chat titles, paths and account details.
+On Ubuntu, Kedu runs directly from Python source. Run the unit tests from the repository root.
 
-Kedu is an independent project with no affiliation to OpenAI.
+```sh
+cd linux
+/usr/bin/python3 -B -m unittest discover -s tests -v
+```
+
+Both platforms offer integration tests with simulated chats. See the [Windows](docs/guide.zh-CN.md#本地验证) and [Ubuntu](linux/README.md#开发验证) test instructions in Chinese.
+
+When [reporting an issue](https://github.com/ydflow/Kedu/issues/new), include your OS version, Codex version, and steps to reproduce the problem. Remove chat titles, paths, and account details from screenshots and logs.
+
+</details>
+
+Kedu is an independent project with no affiliation to OpenAI. Released under the [MIT License](LICENSE).
