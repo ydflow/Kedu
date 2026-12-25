@@ -26,3 +26,8 @@
 .codex/
 Thumbs.db
 Desktop.ini
+
+# Python runtime caches
+__pycache__/
+*.py[cod]
+.ruff_cache/

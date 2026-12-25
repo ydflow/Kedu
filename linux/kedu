@@ -1,0 +1,95 @@
+#!/usr/bin/python3 -EsB
+"""Single-instance entry point for the Ubuntu/X11 overlay."""
+import argparse
+import os
+import signal
+import sys
+from pathlib import Path
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+
+BASE = Path(__file__).resolve().parent
+if (BASE/"typelib").is_dir():
+    os.environ["GI_TYPELIB_PATH"] = os.pathsep.join(
+        filter(None, (str(BASE/"typelib"), os.getenv("GI_TYPELIB_PATH"))))
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+NAME = "io.github.ydflow.Kedu"
+PATH = "/io/github/ydflow/Kedu"
+
+
+class Service(dbus.service.Object):
+    def __init__(self, bus, desktop):
+        super().__init__(bus, PATH)
+        self.desktop = desktop
+        self.menu = Gtk.Menu()
+        self.toggle = Gtk.MenuItem(label="暂停显示")
+        self.toggle.connect("activate", lambda *_: self.control("resume" if desktop.paused else "pause"))
+        self.menu.append(self.toggle)
+        quit_item = Gtk.MenuItem(label="退出刻度")
+        quit_item.connect("activate", lambda *_: Gtk.main_quit())
+        self.menu.append(quit_item)
+        self.menu.show_all()
+        try:
+            gi.require_version("AyatanaAppIndicator3", "0.1")
+            from gi.repository import AyatanaAppIndicator3 as Indicator
+            desktop.tray = Indicator.Indicator.new(
+                "kedu", str(BASE/"kedu.svg"), Indicator.IndicatorCategory.APPLICATION_STATUS)
+            desktop.tray.set_menu(self.menu)
+            desktop.tray.set_status(Indicator.IndicatorStatus.ACTIVE)
+        except (ValueError, ImportError):
+            print("未安装托盘组件，可用 kedu --pause / --resume / --quit 控制。", file=sys.stderr)
+
+    @dbus.service.method(NAME, in_signature="s", out_signature="s")
+    def control(self, action):
+        if action == "quit":
+            GLib.idle_add(Gtk.main_quit)
+        elif action in ("pause", "resume"):
+            self.desktop.pause(action == "pause")
+            self.toggle.set_label("恢复显示" if self.desktop.paused else "暂停显示")
+        return self.desktop.status()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="刻度 · Ubuntu X11 会话导航")
+    group = parser.add_mutually_exclusive_group()
+    for flag, info in (("status", "查看数字状态"), ("pause", "暂停显示"),
+                       ("resume", "恢复显示"), ("quit", "退出")):
+        group.add_argument("--"+flag, dest="action", action="store_const", const=flag, help=info)
+    args = parser.parse_args()
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    if bus.request_name(NAME, dbus.bus.NAME_FLAG_DO_NOT_QUEUE) != dbus.bus.REQUEST_NAME_REPLY_PRIMARY_OWNER:
+        remote = dbus.Interface(bus.get_object(NAME, PATH), NAME)
+        status = remote.control(args.action or "resume")
+        if args.action == "status":
+            print(status)
+        return 0
+    if args.action in ("status", "pause", "quit"):
+        if args.action == "status":
+            print("running=0")
+        return 0
+    display = Gdk.Display.get_default()
+    if (os.getenv("XDG_SESSION_TYPE") == "wayland" or not display
+            or not display.__gtype__.name.startswith("GdkX11")):
+        print("刻度需要 X11 桌面。请在登录时选择 Ubuntu on Xorg。", file=sys.stderr)
+        return 1
+    from desktop import Desktop
+    GLib.set_application_name("刻度")
+    service = Service(bus, Desktop())
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, Gtk.main_quit)
+    Gtk.main()
+    service.desktop.worker.shutdown(wait=False, cancel_futures=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

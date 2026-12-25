@@ -1,0 +1,9 @@
+[Unit]
+Description=Start Kedu when Codex Desktop starts
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=%h/.config/Codex/SingletonSocket
+
+[Install]
+WantedBy=graphical-session.target

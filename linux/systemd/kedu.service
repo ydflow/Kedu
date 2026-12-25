@@ -1,0 +1,8 @@
+[Unit]
+Description=Kedu navigation overlay for Codex Desktop
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecCondition=/usr/bin/test -S %h/.config/Codex/SingletonSocket
+ExecStart=%h/.local/share/kedu/kedu
